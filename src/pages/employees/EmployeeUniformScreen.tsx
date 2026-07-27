@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { useCoaches, type CoachWithExtras } from '../../hooks/useCoaches';
+import { useCoaches } from '../../hooks/useCoaches';
 import { useActivityLog } from '../../hooks/useActivityLog';
 import { useSettings } from '../../contexts/SettingsContext';
 import { StatCard } from '../../components/StatCard';
 import { AddCoachModal } from './AddCoachModal';
 import { EditCoachDrawer } from './EditCoachDrawer';
 import { monthsAddedIsPast, formatDisplayDate } from '../../lib/dates';
-import { formatDays, formatRand } from '../../lib/format';
+import { formatDays } from '../../lib/format';
 import { offboardCoach, markCoachReturned } from '../../lib/mutations';
 import { useToast } from '../../contexts/ToastContext';
+import type { Coach } from '../../lib/types';
 
-const GRID_COLS = '1.9fr 1.1fr 1.1fr 1.1fr 0.7fr 1.3fr 1fr 1.2fr';
+const GRID_COLS = '2fr 1.2fr 1.2fr 1.2fr 0.8fr 1.1fr 1.3fr';
 
 export function EmployeeUniformScreen() {
   const { coaches, loading } = useCoaches();
@@ -32,14 +33,14 @@ export function EmployeeUniformScreen() {
   const dueRefreshCount = coaches.filter((c) => isDue(c.short_sleeve_issued_at) || isDue(c.long_sleeve_issued_at)).length;
   const owingCount = coaches.filter((c) => c.status === 'terminated' && c.owed_items.length > 0).length;
 
-  async function handleOffboard(c: CoachWithExtras) {
+  async function handleOffboard(c: Coach) {
     setBusyId(c.id);
     const msg = await offboardCoach(c);
     setBusyId(null);
     if (msg) showToast(msg);
   }
 
-  async function handleMarkReturned(c: CoachWithExtras) {
+  async function handleMarkReturned(c: Coach) {
     setBusyId(c.id);
     const msg = await markCoachReturned(c);
     setBusyId(null);
@@ -94,7 +95,6 @@ export function EmployeeUniformScreen() {
                 <div>Long Sleeve</div>
                 <div>Cap</div>
                 <div>Collar</div>
-                <div>Extras (Payroll)</div>
                 <div>Status</div>
                 <div>Actions</div>
               </div>
@@ -141,28 +141,6 @@ export function EmployeeUniformScreen() {
                       {c.cap_type} · x{c.cap_count}
                     </div>
                     <div>{c.collar_count ? `x${c.collar_count}` : '—'}</div>
-                    <div>
-                      {c.extras.length === 0 && <span style={{ color: '#C2C6D6', fontSize: 12.5 }}>—</span>}
-                      {c.extras.map((e) => (
-                        <div
-                          key={e.id}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            background: e.deducted ? 'var(--green-bg)' : '#FDF3E3',
-                            color: e.deducted ? 'var(--green)' : 'var(--amber-text)',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            padding: '3px 8px',
-                            borderRadius: 6,
-                            margin: '2px 4px 2px 0',
-                          }}
-                        >
-                          {e.item} · {formatRand(e.amount)} · {e.deducted ? 'Deducted' : 'Pending deduction'}
-                        </div>
-                      ))}
-                    </div>
                     <div>
                       <div
                         className="pill"

@@ -1,8 +1,8 @@
 import { useState, type ChangeEvent, type MouseEvent } from 'react';
-import type { KitOrder } from '../../lib/types';
+import { STAGES, STAGE_KEYS, type KitOrder } from '../../lib/types';
 import { formatDisplayDate, daysSince, isUrgent } from '../../lib/dates';
 import { printSummary, productionDaysElapsed, coachDisplayName } from '../../lib/kitOrderView';
-import { advanceOrder, setPhotoProof } from '../../lib/mutations';
+import { advanceOrder, revertOrder, setPhotoProof } from '../../lib/mutations';
 import { useToast } from '../../contexts/ToastContext';
 import { useSettings } from '../../contexts/SettingsContext';
 
@@ -37,10 +37,21 @@ export function OrderCard({ order, coachMap, onOpenDetail }: Props) {
     advanceDisabled = !order.photo_proof;
   }
 
+  const stageIdx = STAGE_KEYS.indexOf(order.stage);
+  const prevLabel = stageIdx > 0 ? STAGES[stageIdx - 1].label : null;
+
   async function handleAdvance(e: MouseEvent) {
     e.stopPropagation();
     setBusy(true);
     const msg = await advanceOrder(order, signedByDraft, coachName);
+    setBusy(false);
+    if (msg) showToast(msg);
+  }
+
+  async function handleRevert(e: MouseEvent) {
+    e.stopPropagation();
+    setBusy(true);
+    const msg = await revertOrder(order);
     setBusy(false);
     if (msg) showToast(msg);
   }
@@ -124,6 +135,27 @@ export function OrderCard({ order, coachMap, onOpenDetail }: Props) {
             <input type="checkbox" checked={order.photo_proof} onChange={(e) => void handlePhotoProof(e)} /> Handout photo received
           </label>
         </>
+      )}
+
+      {prevLabel && (
+        <button
+          onClick={(e) => void handleRevert(e)}
+          disabled={busy}
+          style={{
+            border: 'none',
+            background: 'none',
+            color: 'var(--muted)',
+            fontSize: 11,
+            fontWeight: 600,
+            padding: '4px 0',
+            marginBottom: 4,
+            cursor: busy ? 'not-allowed' : 'pointer',
+            width: '100%',
+            textAlign: 'left',
+          }}
+        >
+          ← Move back to {prevLabel}
+        </button>
       )}
 
       <button

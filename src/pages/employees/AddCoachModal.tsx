@@ -1,13 +1,23 @@
 import { useState } from 'react';
-import { addCoach } from '../../lib/mutations';
+import { addCoach, type UniformDraft } from '../../lib/mutations';
 import { useToast } from '../../contexts/ToastContext';
-import { UNIFORM_SIZES } from '../../lib/constants';
+import { UniformFieldsEditor } from './UniformFields';
+
+const DEFAULT_DRAFT: UniformDraft = {
+  shortSleeveSize: 'Medium',
+  shortSleeveCount: 1,
+  longSleeveSize: 'Medium',
+  longSleeveCount: 1,
+  capType: 'Mens',
+  capCount: 1,
+  collarCount: 1,
+};
 
 export function AddCoachModal({ onClose }: { onClose: () => void }) {
   const { showToast } = useToast();
   const [name, setName] = useState('');
   const [days, setDays] = useState(6);
-  const [size, setSize] = useState('Medium');
+  const [draft, setDraft] = useState<UniformDraft>(DEFAULT_DRAFT);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +27,7 @@ export function AddCoachModal({ onClose }: { onClose: () => void }) {
       return;
     }
     setSubmitting(true);
-    const msg = await addCoach({ name: name.trim(), daysPerWeek: days, size });
+    const msg = await addCoach({ name: name.trim(), daysPerWeek: days, ...draft });
     setSubmitting(false);
     if (msg) {
       setError(msg);
@@ -29,11 +39,11 @@ export function AddCoachModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="overlay modal-center" onClick={onClose}>
-      <div className="modal-panel-sm" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-panel-sm" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="modal-title" style={{ marginBottom: 18 }}>
           Add Coach
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 22 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
           <input
             className="field"
             placeholder="Full name"
@@ -48,14 +58,10 @@ export function AddCoachModal({ onClose }: { onClose: () => void }) {
               </option>
             ))}
           </select>
-          <select className="field" value={size} onChange={(e) => setSize(e.target.value)}>
-            {UNIFORM_SIZES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
         </div>
+
+        <UniformFieldsEditor draft={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
+
         {error && <div style={{ color: 'var(--red)', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
           <button className="btn btn-secondary" onClick={onClose}>

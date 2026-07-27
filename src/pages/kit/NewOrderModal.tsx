@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import type { CoachWithExtras } from '../../hooks/useCoaches';
 import { addKitOrder } from '../../lib/mutations';
-import type { ExtrasChoice } from '../../lib/types';
+import type { Coach, ExtrasChoice } from '../../lib/types';
 import { useToast } from '../../contexts/ToastContext';
 
 interface Props {
-  coaches: CoachWithExtras[];
+  coaches: Coach[];
   onClose: () => void;
 }
 

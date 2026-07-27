@@ -1,15 +1,24 @@
 import { supabase } from './supabase';
 import { todayISO } from './dates';
-import { STAGE_KEYS, type Coach, type CoachExtra, type ExtrasChoice, type KitOrder } from './types';
+import { STAGES, STAGE_KEYS, type Coach, type ExtrasChoice, type KitOrder, type KitStage } from './types';
 
 export async function logActivity(text: string): Promise<void> {
   await supabase.from('activity_log').insert({ date: todayISO(), text });
 }
 
-export interface NewCoachInput {
+export interface UniformDraft {
+  shortSleeveSize: string;
+  shortSleeveCount: number;
+  longSleeveSize: string;
+  longSleeveCount: number;
+  capType: string;
+  capCount: number;
+  collarCount: number;
+}
+
+export interface NewCoachInput extends UniformDraft {
   name: string;
   daysPerWeek: number;
-  size: string;
 }
 
 export async function addCoach(input: NewCoachInput): Promise<string | null> {
@@ -17,15 +26,15 @@ export async function addCoach(input: NewCoachInput): Promise<string | null> {
   const { error } = await supabase.from('coaches').insert({
     name: input.name,
     days_per_week: input.daysPerWeek,
-    short_sleeve_size: input.size,
+    short_sleeve_size: input.shortSleeveSize,
     short_sleeve_issued_at: today,
-    short_sleeve_count: 1,
-    long_sleeve_size: input.size,
+    short_sleeve_count: input.shortSleeveCount,
+    long_sleeve_size: input.longSleeveSize,
     long_sleeve_issued_at: today,
-    long_sleeve_count: 1,
-    cap_type: 'Mens',
-    cap_count: 1,
-    collar_count: 1,
+    long_sleeve_count: input.longSleeveCount,
+    cap_type: input.capType,
+    cap_count: input.capCount,
+    collar_count: input.collarCount,
     status: 'active',
     owed_items: [],
   });
@@ -122,16 +131,6 @@ export async function inviteCoach(coachId: string, email: string, fullName: stri
   return error ? error.message : null;
 }
 
-export interface UniformDraft {
-  shortSleeveSize: string;
-  shortSleeveCount: number;
-  longSleeveSize: string;
-  longSleeveCount: number;
-  capType: string;
-  capCount: number;
-  collarCount: number;
-}
-
 export async function updateCoachUniform(coach: Coach, draft: UniformDraft): Promise<string | null> {
   const today = todayISO();
   const patch: Partial<Coach> = {};
@@ -172,19 +171,29 @@ export async function updateCoachUniform(coach: Coach, draft: UniformDraft): Pro
   return null;
 }
 
-export async function addCoachExtra(coachId: string, item: string, amount: number): Promise<string | null> {
-  const { error } = await supabase.from('coach_extras').insert({ coach_id: coachId, item, amount, deducted: false });
-  return error ? error.message : null;
-}
+const REVERT_CLEAR_FIELDS: Partial<Record<KitStage, (keyof KitOrder)[]>> = {
+  supplier: ['po_date'],
+  production: [],
+  ready: ['ready_date'],
+  packed: ['packed_date'],
+  collected: ['signed_by', 'collected_date'],
+  distributed: ['distributed_date', 'photo_proof'],
+};
 
-export async function setExtraDeducted(extra: CoachExtra, value: boolean): Promise<string | null> {
-  const { error } = await supabase.from('coach_extras').update({ deducted: value }).eq('id', extra.id);
-  return error ? error.message : null;
-}
+export async function revertOrder(order: KitOrder): Promise<string | null> {
+  const idx = STAGE_KEYS.indexOf(order.stage);
+  if (idx <= 0) return null;
+  const prevStage = STAGE_KEYS[idx - 1];
+  const clearFields = REVERT_CLEAR_FIELDS[order.stage] ?? [];
+  const patch: Record<string, unknown> = { stage: prevStage };
+  for (const field of clearFields) {
+    patch[field] = field === 'photo_proof' ? false : null;
+  }
 
-export async function deleteCoachExtra(extraId: string): Promise<string | null> {
-  const { error } = await supabase.from('coach_extras').delete().eq('id', extraId);
-  return error ? error.message : null;
+  const { error } = await supabase.from('kit_orders').update(patch).eq('id', order.id);
+  if (error) return error.message;
+  await logActivity(`${order.child_name}'s kit order moved back to "${STAGES[idx - 1].label}"`);
+  return null;
 }
 
 export async function sendAllToSupplier(orderIds: string[]): Promise<string | null> {
