@@ -1,0 +1,245 @@
+:root {
+  --navy: #101b3d;
+  --orange: #ff6a39;
+  --orange-hover: #e2551f;
+  --bg: #f5f6fa;
+  --border: #e3e6ef;
+  --border-light: #eef0f5;
+  --muted: #8891ad;
+  --body: #16192b;
+  --text-2: #3a4256;
+  --text-3: #4b5165;
+  --text-4: #6b7280;
+  --green: #1fa672;
+  --green-bg: #e7f7ef;
+  --red: #e1483f;
+  --red-bg: #fce9e8;
+  --red-border: #f3c6c3;
+  --amber: #e8a33d;
+  --amber-bg: #fdf0e1;
+  --amber-text: #b4650c;
+  --purple: #8b5cf6;
+  --teal: #0ea5a0;
+  --blue: #3b6fe0;
+  --slate: #64748b;
+  --chip-bg: #f0f1f6;
+  --panel-bg-2: #f8f9fc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--body);
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: 'Inter', sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--orange);
+}
+a:hover {
+  color: var(--orange-hover);
+}
+
+::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d7dbe6;
+  border-radius: 8px;
+}
+
+.heading-font {
+  font-family: 'Poppins', sans-serif;
+}
+
+.btn {
+  border: none;
+  font-family: 'Inter', sans-serif;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--orange);
+  color: #fff;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--orange-hover);
+}
+
+.btn-secondary {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--body);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--panel-bg-2);
+}
+
+.btn-dark {
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 18px;
+  font-size: 13px;
+}
+
+.field {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  width: 100%;
+}
+
+.field-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.page-container {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 32px 40px 60px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.stat-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-family: 'Poppins', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.chip {
+  display: inline-block;
+  background: var(--chip-bg);
+  color: #4b5165;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 27, 61, 0.45);
+  z-index: 60;
+}
+
+.modal-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal-panel {
+  background: #fff;
+  border-radius: 16px;
+  padding: 26px 28px;
+  width: 560px;
+  max-width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+}
+
+.modal-panel-sm {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px;
+  width: 420px;
+  max-width: 90vw;
+}
+
+.modal-title {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.modal-subtitle {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(16, 27, 61, 0.25);
+}
+
+@media (max-width: 720px) {
+  .page-container {
+    padding: 16px 16px 40px;
+  }
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
