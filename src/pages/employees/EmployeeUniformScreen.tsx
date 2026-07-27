@@ -4,6 +4,7 @@ import { useActivityLog } from '../../hooks/useActivityLog';
 import { useSettings } from '../../contexts/SettingsContext';
 import { StatCard } from '../../components/StatCard';
 import { AddCoachModal } from './AddCoachModal';
+import { EditCoachDrawer } from './EditCoachDrawer';
 import { monthsAddedIsPast, formatDisplayDate } from '../../lib/dates';
 import { formatDays, formatRand } from '../../lib/format';
 import { offboardCoach, markCoachReturned } from '../../lib/mutations';
@@ -18,6 +19,8 @@ export function EmployeeUniformScreen() {
   const { showToast } = useToast();
   const [addOpen, setAddOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const editCoach = editId ? coaches.find((c) => c.id === editId) ?? null : null;
 
   const isDue = (issuedAt: string | null) => monthsAddedIsPast(issuedAt, settings.refresh_months);
 
@@ -107,6 +110,7 @@ export function EmployeeUniformScreen() {
                 return (
                   <div
                     key={c.id}
+                    onClick={() => setEditId(c.id)}
                     style={{
                       display: 'grid',
                       gridTemplateColumns: GRID_COLS,
@@ -114,6 +118,7 @@ export function EmployeeUniformScreen() {
                       borderBottom: '1px solid var(--border-light)',
                       alignItems: 'center',
                       fontSize: 13.5,
+                      cursor: 'pointer',
                     }}
                   >
                     <div>
@@ -172,7 +177,10 @@ export function EmployeeUniformScreen() {
                     <div>
                       {isActive ? (
                         <button
-                          onClick={() => void handleOffboard(c)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleOffboard(c);
+                          }}
                           disabled={busyId === c.id}
                           style={{
                             border: '1px solid var(--red)',
@@ -193,7 +201,10 @@ export function EmployeeUniformScreen() {
                             Owes: {c.owed_items.join(', ')}
                           </div>
                           <button
-                            onClick={() => void handleMarkReturned(c)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleMarkReturned(c);
+                            }}
                             disabled={busyId === c.id}
                             style={{
                               border: '1px solid var(--green)',
@@ -235,6 +246,7 @@ export function EmployeeUniformScreen() {
       </div>
 
       {addOpen && <AddCoachModal onClose={() => setAddOpen(false)} />}
+      {editCoach && <EditCoachDrawer coach={editCoach} onClose={() => setEditId(null)} />}
     </div>
   );
 }

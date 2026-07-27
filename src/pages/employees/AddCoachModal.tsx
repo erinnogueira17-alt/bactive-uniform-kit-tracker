@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { addCoach } from '../../lib/mutations';
 import { useToast } from '../../contexts/ToastContext';
-
-const SIZES = ['Extra Small', 'Small', 'Medium', 'Large', 'Extra Large', 'XX Large'];
+import { UNIFORM_SIZES } from '../../lib/constants';
 
 export function AddCoachModal({ onClose }: { onClose: () => void }) {
   const { showToast } = useToast();
@@ -50,7 +49,7 @@ export function AddCoachModal({ onClose }: { onClose: () => void }) {
             ))}
           </select>
           <select className="field" value={size} onChange={(e) => setSize(e.target.value)}>
-            {SIZES.map((s) => (
+            {UNIFORM_SIZES.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>

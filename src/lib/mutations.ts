@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { todayISO } from './dates';
-import { STAGE_KEYS, type Coach, type ExtrasChoice, type KitOrder } from './types';
+import { STAGE_KEYS, type Coach, type CoachExtra, type ExtrasChoice, type KitOrder } from './types';
 
 export async function logActivity(text: string): Promise<void> {
   await supabase.from('activity_log').insert({ date: todayISO(), text });
@@ -119,6 +119,71 @@ export async function inviteCoach(coachId: string, email: string, fullName: stri
   const { error } = await supabase.functions.invoke('admin-invite-coach', {
     body: { coachId, email, fullName },
   });
+  return error ? error.message : null;
+}
+
+export interface UniformDraft {
+  shortSleeveSize: string;
+  shortSleeveCount: number;
+  longSleeveSize: string;
+  longSleeveCount: number;
+  capType: string;
+  capCount: number;
+  collarCount: number;
+}
+
+export async function updateCoachUniform(coach: Coach, draft: UniformDraft): Promise<string | null> {
+  const today = todayISO();
+  const patch: Partial<Coach> = {};
+  const changes: string[] = [];
+
+  const shortChanged = draft.shortSleeveSize !== coach.short_sleeve_size || draft.shortSleeveCount !== coach.short_sleeve_count;
+  if (shortChanged) {
+    patch.short_sleeve_size = draft.shortSleeveSize;
+    patch.short_sleeve_count = draft.shortSleeveCount;
+    patch.short_sleeve_issued_at = today;
+    changes.push(`Short Sleeve → ${draft.shortSleeveSize} ×${draft.shortSleeveCount} (refresh reset)`);
+  }
+
+  const longChanged = draft.longSleeveSize !== coach.long_sleeve_size || draft.longSleeveCount !== coach.long_sleeve_count;
+  if (longChanged) {
+    patch.long_sleeve_size = draft.longSleeveSize;
+    patch.long_sleeve_count = draft.longSleeveCount;
+    patch.long_sleeve_issued_at = today;
+    changes.push(`Long Sleeve → ${draft.longSleeveSize} ×${draft.longSleeveCount} (refresh reset)`);
+  }
+
+  if (draft.capType !== coach.cap_type || draft.capCount !== coach.cap_count) {
+    patch.cap_type = draft.capType;
+    patch.cap_count = draft.capCount;
+    changes.push(`Cap → ${draft.capType} ×${draft.capCount}`);
+  }
+
+  if (draft.collarCount !== coach.collar_count) {
+    patch.collar_count = draft.collarCount;
+    changes.push(`Collar ×${draft.collarCount}`);
+  }
+
+  if (changes.length === 0) return null;
+
+  const { error } = await supabase.from('coaches').update(patch).eq('id', coach.id);
+  if (error) return error.message;
+  await logActivity(`${coach.name} uniform updated: ${changes.join(', ')}`);
+  return null;
+}
+
+export async function addCoachExtra(coachId: string, item: string, amount: number): Promise<string | null> {
+  const { error } = await supabase.from('coach_extras').insert({ coach_id: coachId, item, amount, deducted: false });
+  return error ? error.message : null;
+}
+
+export async function setExtraDeducted(extra: CoachExtra, value: boolean): Promise<string | null> {
+  const { error } = await supabase.from('coach_extras').update({ deducted: value }).eq('id', extra.id);
+  return error ? error.message : null;
+}
+
+export async function deleteCoachExtra(extraId: string): Promise<string | null> {
+  const { error } = await supabase.from('coach_extras').delete().eq('id', extraId);
   return error ? error.message : null;
 }
 
