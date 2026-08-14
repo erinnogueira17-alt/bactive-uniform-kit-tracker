@@ -1,9 +1,9 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { SignIn } from '@clerk/clerk-react';
+import { useAuth } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { Header } from './components/Header';
-import { LoginPage } from './pages/LoginPage';
 import { EmployeeUniformScreen } from './pages/employees/EmployeeUniformScreen';
 import { ClientKitOrdersScreen } from './pages/kit/ClientKitOrdersScreen';
 import { AdminSettingsPage } from './pages/settings/AdminSettingsPage';
@@ -13,6 +13,14 @@ function LoadingScreen() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}>
       Loading…
+    </div>
+  );
+}
+
+function LoginScreen() {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', padding: 20 }}>
+      <SignIn />
     </div>
   );
 }
@@ -39,24 +47,7 @@ function AuthedApp() {
   const { session, profile, loading } = useAuth();
 
   if (loading) return <LoadingScreen />;
-
-  if (!session) {
-    return (
-      <Routes>
-        <Route path="*" element={<LoginPage />} />
-      </Routes>
-    );
-  }
-
-  if (!profile) {
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
-        <div style={{ color: 'var(--muted)', fontSize: 14 }}>
-          No profile found for this account yet. Ask your admin to set it up, then refresh.
-        </div>
-      </div>
-    );
-  }
+  if (!session || !profile) return <LoginScreen />;
 
   return (
     <SettingsProvider>
@@ -82,12 +73,10 @@ function AuthedApp() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <BrowserRouter>
-          <AuthedApp />
-        </BrowserRouter>
-      </ToastProvider>
-    </AuthProvider>
+    <ToastProvider>
+      <BrowserRouter>
+        <AuthedApp />
+      </BrowserRouter>
+    </ToastProvider>
   );
 }

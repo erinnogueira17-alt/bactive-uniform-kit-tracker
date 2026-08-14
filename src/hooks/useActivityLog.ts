@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { apiFetch } from '../lib/apiClient';
 import type { ActivityLogEntry } from '../lib/types';
+
+const POLL_INTERVAL_MS = 10000;
 
 export function useActivityLog() {
   const [entries, setEntries] = useState<ActivityLogEntry[]>([]);
@@ -9,31 +11,17 @@ export function useActivityLog() {
   useEffect(() => {
     let active = true;
 
-    supabase
-      .from('activity_log')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100)
-      .then(({ data }) => {
-        if (!active) return;
-        setEntries((data as ActivityLogEntry[]) ?? []);
-        setLoading(false);
-      });
+    async function poll() {
+      const { data } = await apiFetch<ActivityLogEntry[]>('/activity-log');
+      if (active && data) setEntries(data);
+      if (active) setLoading(false);
+    }
 
-    const channel = supabase
-      .channel('activity-log-sync')
-      .on<ActivityLogEntry>(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'activity_log' },
-        (payload) => {
-          setEntries((prev) => [payload.new as ActivityLogEntry, ...prev]);
-        },
-      )
-      .subscribe();
-
+    poll();
+    const interval = setInterval(poll, POLL_INTERVAL_MS);
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      clearInterval(interval);
     };
   }, []);
 

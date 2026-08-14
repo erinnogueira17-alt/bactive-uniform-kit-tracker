@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { supabase } from '../lib/supabase';
+import { apiFetch } from '../lib/apiClient';
 import type { Settings } from '../lib/types';
 import { useAuth } from './AuthContext';
 
@@ -11,6 +11,8 @@ const DEFAULT_SETTINGS: Settings = {
   supplier_name: 'Duske Sports',
   updated_at: new Date().toISOString(),
 };
+
+const POLL_INTERVAL_MS = 10000;
 
 interface SettingsContextValue {
   settings: Settings;
@@ -32,44 +34,27 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
     let active = true;
 
-    supabase
-      .from('settings')
-      .select('*')
-      .eq('id', true)
-      .single()
-      .then(({ data }) => {
-        if (!active) return;
-        if (data) setSettings(data as Settings);
-        setLoading(false);
-      });
+    async function poll() {
+      const { data } = await apiFetch<Settings>('/settings');
+      if (active && data) setSettings(data);
+      if (active) setLoading(false);
+    }
 
-    const channel = supabase
-      .channel('settings-changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'settings' },
-        (payload) => {
-          if (payload.new) setSettings(payload.new as Settings);
-        },
-      )
-      .subscribe();
-
+    poll();
+    const interval = setInterval(poll, POLL_INTERVAL_MS);
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      clearInterval(interval);
     };
   }, [session]);
 
   const updateSettings: SettingsContextValue['updateSettings'] = async (patch) => {
-    const { error } = await supabase.from('settings').update(patch).eq('id', true);
-    return error ? error.message : null;
+    const { data, error } = await apiFetch<Settings>('/settings', { method: 'PATCH', body: JSON.stringify(patch) });
+    if (data) setSettings(data);
+    return error;
   };
 
-  return (
-    <SettingsContext.Provider value={{ settings, loading, updateSettings }}>
-      {children}
-    </SettingsContext.Provider>
-  );
+  return <SettingsContext.Provider value={{ settings, loading, updateSettings }}>{children}</SettingsContext.Provider>;
 }
 
 export function useSettings(): SettingsContextValue {

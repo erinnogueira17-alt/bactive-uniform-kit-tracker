@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { apiFetch } from '../lib/apiClient';
 import type { Coach } from '../lib/types';
-import { applyRealtimeChange } from '../lib/realtime';
+
+const POLL_INTERVAL_MS = 8000;
 
 export function useCoaches() {
   const [coaches, setCoaches] = useState<Coach[]>([]);
@@ -10,26 +11,17 @@ export function useCoaches() {
   useEffect(() => {
     let active = true;
 
-    supabase
-      .from('coaches')
-      .select('*')
-      .order('name')
-      .then(({ data }) => {
-        if (!active) return;
-        setCoaches((data as Coach[]) ?? []);
-        setLoading(false);
-      });
+    async function poll() {
+      const { data } = await apiFetch<Coach[]>('/coaches');
+      if (active && data) setCoaches(data);
+      if (active) setLoading(false);
+    }
 
-    const channel = supabase
-      .channel('coaches-sync')
-      .on<Coach>('postgres_changes', { event: '*', schema: 'public', table: 'coaches' }, (payload) => {
-        setCoaches((prev) => applyRealtimeChange(prev, payload));
-      })
-      .subscribe();
-
+    poll();
+    const interval = setInterval(poll, POLL_INTERVAL_MS);
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      clearInterval(interval);
     };
   }, []);
 
