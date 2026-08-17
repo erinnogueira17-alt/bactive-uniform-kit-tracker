@@ -1,10 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from '../_db';
 import { requireAuth, isAdmin } from '../_auth';
+import { withErrorHandling } from '../_wrap';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrorHandling(async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await requireAuth(req);
   if (!isAdmin(user)) return res.status(403).json({ error: 'Admin access required' });
   if (req.method !== 'PATCH') return res.status(405).json({ error: 'Method not allowed' });
@@ -59,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (coach.collar_count) owed.push('1x Collar Top');
 
     const [updated] = await sql`
-      update coaches set status = 'terminated', owed_items = ${JSON.stringify(owed)}
+      update coaches set status = 'terminated', owed_items = ${JSON.stringify(owed)}::jsonb
       where id = ${id}
       returning *
     `;
@@ -74,4 +75,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   return res.status(400).json({ error: 'Unknown action' });
-}
+});

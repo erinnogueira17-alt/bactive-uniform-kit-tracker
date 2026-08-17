@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from './_db';
 import { requireAuth, isAdmin } from './_auth';
+import { withErrorHandling } from './_wrap';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrorHandling(async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await requireAuth(req);
   if (!user) return res.status(401).json({ error: 'Not signed in' });
 
@@ -28,4 +29,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   return res.status(405).json({ error: 'Method not allowed' });
-}
+});

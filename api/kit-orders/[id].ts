@@ -2,10 +2,11 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from '../_db';
 import { requireAuth, isAdmin } from '../_auth';
 import { STAGES, STAGE_KEYS } from '../../src/lib/types';
+import { withErrorHandling } from '../_wrap';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrorHandling(async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await requireAuth(req);
   if (!isAdmin(user)) return res.status(403).json({ error: 'Admin access required' });
   if (req.method !== 'PATCH') return res.status(405).json({ error: 'Method not allowed' });
@@ -32,7 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const [updated] = await sql`
       update kit_orders set
-        stage = ${nextStage},
+        stage = ${nextStage}::kit_stage,
         po_date = ${poDate},
         ready_date = ${readyDate},
         packed_date = ${packedDate},
@@ -60,7 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const [updated] = await sql`
       update kit_orders set
-        stage = ${prevStage},
+        stage = ${prevStage}::kit_stage,
         po_date = ${poDate},
         ready_date = ${readyDate},
         packed_date = ${packedDate},
@@ -82,4 +83,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   return res.status(400).json({ error: 'Unknown action' });
-}
+});

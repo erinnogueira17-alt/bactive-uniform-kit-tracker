@@ -1,10 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from '../_db';
 import { requireAuth, isAdmin } from '../_auth';
+import { withErrorHandling } from '../_wrap';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrorHandling(async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await requireAuth(req);
   if (!isAdmin(user)) return res.status(403).json({ error: 'Admin access required' });
 
@@ -45,4 +46,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   return res.status(405).json({ error: 'Method not allowed' });
-}
+});

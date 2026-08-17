@@ -1,10 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sql } from '../_db';
 import { requireAuth, isAdmin } from '../_auth';
+import { withErrorHandling } from '../_wrap';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrorHandling(async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await requireAuth(req);
   if (!user) return res.status(401).json({ error: 'Not signed in' });
 
@@ -45,7 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         parent_name, parent_contact, parent_email, stage, order_date
       ) values (
         ${childName}, ${venue || 'Unspecified venue'}, ${coachId || null}, ${item || 'Kit Item'}, ${size || '—'},
-        ${printName || null}, ${printNumber || null}, ${extras || 'None'},
+        ${printName || null}, ${printNumber || null}, ${(extras || 'None') as string}::extras_choice,
         ${parentName || null}, ${parentContact || null}, ${parentEmail || null}, 'ordered', ${today()}
       )
       returning *
@@ -54,4 +55,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   return res.status(405).json({ error: 'Method not allowed' });
-}
+});
