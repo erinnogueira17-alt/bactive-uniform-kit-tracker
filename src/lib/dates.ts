@@ -4,7 +4,9 @@ const MONTH_LABELS = [
 ];
 
 function parseISODate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
+  // Accepts both a plain 'YYYY-MM-DD' string and a full ISO timestamp
+  // (the database driver can return either depending on the column).
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 
