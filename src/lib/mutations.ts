@@ -71,6 +71,11 @@ export async function revertOrder(order: KitOrder): Promise<string | null> {
   return error;
 }
 
+export async function deleteOrder(order: KitOrder): Promise<string | null> {
+  const { error } = await apiFetch(`/kit-orders/${order.id}`, { method: 'DELETE' });
+  return error;
+}
+
 export async function setPhotoProof(order: KitOrder, value: boolean): Promise<string | null> {
   const { error } = await apiFetch(`/kit-orders/${order.id}`, {
     method: 'PATCH',

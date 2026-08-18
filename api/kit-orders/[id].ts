@@ -9,9 +9,18 @@ const today = () => new Date().toISOString().slice(0, 10);
 export default withErrorHandling(async function handler(req: VercelRequest, res: VercelResponse) {
   const user = await requireAuth(req);
   if (!isAdmin(user)) return res.status(403).json({ error: 'Admin access required' });
-  if (req.method !== 'PATCH') return res.status(405).json({ error: 'Method not allowed' });
 
   const id = req.query.id as string;
+
+  if (req.method === 'DELETE') {
+    const [deleted] = await sql`delete from kit_orders where id = ${id} returning child_name`;
+    if (!deleted) return res.status(404).json({ error: 'Order not found' });
+    await sql`insert into activity_log (date, text) values (${today()}, ${`${deleted.child_name}'s kit order deleted`})`;
+    return res.status(200).json({ ok: true });
+  }
+
+  if (req.method !== 'PATCH') return res.status(405).json({ error: 'Method not allowed' });
+
   const { action } = req.body ?? {};
 
   const [order] = await sql`select * from kit_orders where id = ${id}`;

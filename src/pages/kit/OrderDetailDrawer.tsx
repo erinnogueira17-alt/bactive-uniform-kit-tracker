@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { STAGES, STAGE_KEYS, type KitOrder } from '../../lib/types';
 import { formatDisplayDate } from '../../lib/dates';
 import { printSummary, coachDisplayName, buildTimeline } from '../../lib/kitOrderView';
-import { revertOrder } from '../../lib/mutations';
+import { revertOrder, deleteOrder } from '../../lib/mutations';
 import { useToast } from '../../contexts/ToastContext';
 
 interface Props {
@@ -23,6 +23,19 @@ export function OrderDetailDrawer({ order, coachMap, onClose }: Props) {
     const msg = await revertOrder(order);
     setBusy(false);
     if (msg) showToast(msg);
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete this kit order for "${order.child_name}"? This can't be undone.`)) return;
+    setBusy(true);
+    const msg = await deleteOrder(order);
+    setBusy(false);
+    if (msg) {
+      showToast(msg);
+      return;
+    }
+    showToast('Order deleted');
+    onClose();
   }
 
   return (
@@ -58,25 +71,42 @@ export function OrderDetailDrawer({ order, coachMap, onClose }: Props) {
           Coach: {coachDisplayName(order.coach_id, coachMap)} · Ordered {formatDisplayDate(order.order_date)}
         </div>
 
-        {prevLabel && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+          {prevLabel && (
+            <button
+              onClick={() => void handleRevert()}
+              disabled={busy}
+              style={{
+                border: '1px solid var(--border)',
+                background: '#fff',
+                color: 'var(--text-3)',
+                fontSize: 11.5,
+                fontWeight: 600,
+                padding: '6px 10px',
+                borderRadius: 7,
+                cursor: busy ? 'not-allowed' : 'pointer',
+              }}
+            >
+              ← Move back to {prevLabel}
+            </button>
+          )}
           <button
-            onClick={() => void handleRevert()}
+            onClick={() => void handleDelete()}
             disabled={busy}
             style={{
-              border: '1px solid var(--border)',
+              border: '1px solid var(--red)',
               background: '#fff',
-              color: 'var(--text-3)',
+              color: 'var(--red)',
               fontSize: 11.5,
               fontWeight: 600,
               padding: '6px 10px',
               borderRadius: 7,
               cursor: busy ? 'not-allowed' : 'pointer',
-              marginBottom: 14,
             }}
           >
-            ← Move back to {prevLabel}
+            Delete order
           </button>
-        )}
+        </div>
 
         <div style={{ background: 'var(--panel-bg-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px', marginBottom: 14 }}>
           <div className="field-label" style={{ marginBottom: 6 }}>
