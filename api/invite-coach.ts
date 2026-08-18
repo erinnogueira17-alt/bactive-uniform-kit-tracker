@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClerkClient } from '@clerk/backend';
-import { sql } from './_db';
-import { requireAuth, isAdmin } from './_auth';
-import { withErrorHandling } from './_wrap';
+import { sql } from './_db.js';
+import { requireAuth, isAdmin } from './_auth.js';
+import { withErrorHandling } from './_wrap.js';
 
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! });
 

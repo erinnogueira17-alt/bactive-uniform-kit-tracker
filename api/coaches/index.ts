@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { sql } from '../_db';
-import { requireAuth, isAdmin } from '../_auth';
-import { withErrorHandling } from '../_wrap';
+import { sql } from '../_db.js';
+import { requireAuth, isAdmin } from '../_auth.js';
+import { withErrorHandling } from '../_wrap.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
