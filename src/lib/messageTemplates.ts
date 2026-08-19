@@ -27,6 +27,12 @@ export function buildProdReportText(overdue: KitOrder[], onTrack: KitOrder[], sl
   return `PRODUCTION STATUS — ${formatDisplayDate(todayISO())}\n\nOVERDUE (past ${slaDays} working days):\n${overdueBlock}\n\nON TRACK:\n${onTrackBlock}`;
 }
 
+export function collectionDueMessage(orders: KitOrder[], supplierName: string): string {
+  const header = `COLLECTION DUE — ${supplierName}\n${formatDisplayDate(todayISO())}\n\n${orders.length} kit order(s) ready for collection from the supplier. Who's available to grab it today?\n`;
+  const lines = orders.map((o, i) => `${i + 1}. ${o.item} · Size ${o.size} — ${o.child_name} (${o.venue})`).join('\n');
+  return `${header}\n${lines}`;
+}
+
 export function pickupMessage(order: KitOrder, coachMap: Map<string, string>, urgencyDays: number): { text: string; urgentLabel: string } {
   const coach = coachDisplayName(order.coach_id, coachMap);
   const daysReady = daysSince(order.ready_date) ?? 0;

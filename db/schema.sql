@@ -86,6 +86,16 @@ create table settings (
 );
 insert into settings (id) values (true);
 
+create table stock_items (
+  id uuid primary key default gen_random_uuid(),
+  item text not null,
+  size text not null default '',
+  quantity int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (item, size)
+);
+
 create or replace function set_updated_at()
 returns trigger
 language plpgsql
@@ -103,4 +113,7 @@ create trigger kit_orders_set_updated_at before update on kit_orders
   for each row execute function set_updated_at();
 
 create trigger settings_set_updated_at before update on settings
+  for each row execute function set_updated_at();
+
+create trigger stock_items_set_updated_at before update on stock_items
   for each row execute function set_updated_at();

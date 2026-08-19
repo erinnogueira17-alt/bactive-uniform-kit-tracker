@@ -75,6 +75,15 @@ export interface ActivityLogEntry {
   created_at: string;
 }
 
+export interface StockItem {
+  id: string;
+  item: string;
+  size: string;
+  quantity: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Settings {
   id: true;
   production_sla_days: number;

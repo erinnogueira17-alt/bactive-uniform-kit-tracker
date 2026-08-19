@@ -6,6 +6,7 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import { Header } from './components/Header';
 import { EmployeeUniformScreen } from './pages/employees/EmployeeUniformScreen';
 import { ClientKitOrdersScreen } from './pages/kit/ClientKitOrdersScreen';
+import { StockTakeScreen } from './pages/stock/StockTakeScreen';
 import { AdminSettingsPage } from './pages/settings/AdminSettingsPage';
 import { CoachKitView } from './pages/coach/CoachKitView';
 
@@ -57,6 +58,7 @@ function AuthedApp() {
             <Route index element={<Navigate to="/employees" replace />} />
             <Route path="employees" element={<EmployeeUniformScreen />} />
             <Route path="kit" element={<ClientKitOrdersScreen />} />
+            <Route path="stock" element={<StockTakeScreen />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="*" element={<Navigate to="/employees" replace />} />
           </Route>

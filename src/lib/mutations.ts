@@ -1,5 +1,5 @@
 import { apiFetch } from './apiClient';
-import type { Coach, ExtrasChoice, KitOrder } from './types';
+import type { Coach, ExtrasChoice, KitOrder, StockItem } from './types';
 
 export interface UniformDraft {
   shortSleeveSize: string;
@@ -92,5 +92,20 @@ export async function inviteCoach(coachId: string, email: string, fullName: stri
 export async function sendAllToSupplier(orderIds: string[]): Promise<string | null> {
   if (orderIds.length === 0) return null;
   const { error } = await apiFetch('/kit-orders/send-to-supplier', { method: 'POST', body: JSON.stringify({ orderIds }) });
+  return error;
+}
+
+export async function addStockItem(item: string, size: string, quantity: number): Promise<string | null> {
+  const { error } = await apiFetch('/stock-items', { method: 'POST', body: JSON.stringify({ item, size, quantity }) });
+  return error;
+}
+
+export async function adjustStockQuantity(item: StockItem, delta: number): Promise<string | null> {
+  const { error } = await apiFetch(`/stock-items/${item.id}`, { method: 'PATCH', body: JSON.stringify({ delta }) });
+  return error;
+}
+
+export async function deleteStockItem(item: StockItem): Promise<string | null> {
+  const { error } = await apiFetch(`/stock-items/${item.id}`, { method: 'DELETE' });
   return error;
 }

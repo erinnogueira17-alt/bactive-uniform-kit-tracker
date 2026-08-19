@@ -15,8 +15,9 @@ import { StatusReportModal } from './adminModals/StatusReportModal';
 import { PickupNotifyModal } from './adminModals/PickupNotifyModal';
 import { CollectionSheetModal } from './adminModals/CollectionSheetModal';
 import { EscalateModal } from './adminModals/EscalateModal';
+import { SupplierCollectionModal } from './adminModals/SupplierCollectionModal';
 
-type ModalType = 'po' | 'delay' | 'prodReport' | 'pickup' | 'collectionSheet' | 'escalate' | null;
+type ModalType = 'po' | 'delay' | 'prodReport' | 'pickup' | 'collectionSheet' | 'escalate' | 'supplierCollection' | null;
 
 const BOARD_STAGES = STAGES.filter((s) => s.key !== 'distributed');
 const ARCHIVE_COLS = '1.4fr 1.4fr 1.2fr 1fr 1fr';
@@ -111,9 +112,14 @@ export function ClientKitOrdersScreen() {
               )}
 
               {col.key === 'ready' && (
-                <button className="btn" onClick={() => setModal('pickup')} style={{ width: '100%', background: 'var(--purple)', color: '#fff', fontSize: 11.5, padding: '8px 10px' }}>
-                  Notify Coaches — Ready
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <button className="btn" onClick={() => setModal('supplierCollection')} style={{ background: 'var(--orange)', color: '#fff', fontSize: 11.5, padding: '8px 10px' }}>
+                    Collect from Supplier
+                  </button>
+                  <button className="btn" onClick={() => setModal('pickup')} style={{ background: 'var(--purple)', color: '#fff', fontSize: 11.5, padding: '8px 10px' }}>
+                    Notify Coaches — Ready
+                  </button>
+                </div>
               )}
 
               {col.key === 'packed' && (
@@ -195,6 +201,7 @@ export function ClientKitOrdersScreen() {
         />
       )}
       {modal === 'pickup' && <PickupNotifyModal orders={readyOrders} coachMap={coachMap} urgencyDays={settings.urgency_days} onClose={() => setModal(null)} />}
+      {modal === 'supplierCollection' && <SupplierCollectionModal orders={readyOrders} supplierName={settings.supplier_name} onClose={() => setModal(null)} />}
       {modal === 'collectionSheet' && <CollectionSheetModal orders={packedOrders} coachMap={coachMap} onClose={() => setModal(null)} />}
       {modal === 'escalate' && <EscalateModal orders={escalateOrders} coachMap={coachMap} urgencyDays={settings.urgency_days} onClose={() => setModal(null)} />}
     </div>

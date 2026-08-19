@@ -61,6 +61,22 @@ export function Header({ showTabs }: { showTabs: boolean }) {
             >
               Client Kit Orders
             </NavLink>
+            <NavLink
+              to="/stock"
+              style={({ isActive }) => ({
+                border: 'none',
+                cursor: 'pointer',
+                padding: '9px 20px',
+                borderRadius: 999,
+                fontWeight: 600,
+                fontSize: 13.5,
+                textDecoration: 'none',
+                background: isActive ? 'var(--orange)' : 'transparent',
+                color: isActive ? '#fff' : 'rgba(255,255,255,0.7)',
+              })}
+            >
+              Stock Take
+            </NavLink>
           </div>
         )}
         {showTabs && (

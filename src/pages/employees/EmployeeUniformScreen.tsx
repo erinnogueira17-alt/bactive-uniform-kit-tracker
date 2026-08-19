@@ -25,7 +25,9 @@ export function EmployeeUniformScreen() {
 
   const isDue = (issuedAt: string | null) => monthsAddedIsPast(issuedAt, settings.refresh_months);
 
-  const activeCoachCount = coaches.filter((c) => c.status === 'active').length;
+  const activeCoaches = coaches.filter((c) => c.status === 'active');
+  const terminatedCoaches = coaches.filter((c) => c.status === 'terminated');
+  const activeCoachCount = activeCoaches.length;
   const totalIssuedCount = coaches.reduce(
     (n, c) => n + c.short_sleeve_count + c.long_sleeve_count + c.cap_count + c.collar_count,
     0,
@@ -103,106 +105,36 @@ export function EmployeeUniformScreen() {
                 <div style={{ padding: '24px 22px', color: 'var(--muted)', fontSize: 13 }}>No coaches yet — add the first one.</div>
               )}
 
-              {coaches.map((c) => {
-                const isActive = c.status === 'active';
-                const shortDue = isDue(c.short_sleeve_issued_at);
-                const longDue = isDue(c.long_sleeve_issued_at);
-                return (
+              {!loading && coaches.length > 0 && activeCoaches.length === 0 && (
+                <div style={{ padding: '24px 22px', color: 'var(--muted)', fontSize: 13 }}>No active coaches.</div>
+              )}
+
+              {activeCoaches.map((c) => (
+                <CoachRow key={c.id} coach={c} isDue={isDue} busyId={busyId} onEdit={setEditId} onOffboard={handleOffboard} onMarkReturned={handleMarkReturned} />
+              ))}
+
+              {terminatedCoaches.length > 0 && (
+                <>
                   <div
-                    key={c.id}
-                    onClick={() => setEditId(c.id)}
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: GRID_COLS,
-                      padding: '14px 22px',
+                      padding: '10px 22px',
+                      background: 'var(--panel-bg-2)',
                       borderBottom: '1px solid var(--border-light)',
-                      alignItems: 'center',
-                      fontSize: 13.5,
-                      cursor: 'pointer',
+                      borderTop: '1px solid var(--border-light)',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      color: 'var(--muted)',
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 700 }}>{c.name}</div>
-                      <div style={{ color: 'var(--muted)', fontSize: 12 }}>{formatDays(c.days_per_week)}</div>
-                    </div>
-                    <div>
-                      <div>
-                        {c.short_sleeve_size} · x{c.short_sleeve_count}
-                      </div>
-                      {shortDue && <RefreshDueChip />}
-                    </div>
-                    <div>
-                      <div>
-                        {c.long_sleeve_size} · x{c.long_sleeve_count}
-                      </div>
-                      {longDue && <RefreshDueChip />}
-                    </div>
-                    <div>
-                      {c.cap_type} · x{c.cap_count}
-                    </div>
-                    <div>{c.collar_count ? `x${c.collar_count}` : '—'}</div>
-                    <div>
-                      <div
-                        className="pill"
-                        style={{
-                          background: isActive ? 'var(--green-bg)' : 'var(--red-bg)',
-                          color: isActive ? 'var(--green)' : 'var(--red)',
-                        }}
-                      >
-                        {isActive ? 'Active' : 'Terminated'}
-                      </div>
-                    </div>
-                    <div>
-                      {isActive ? (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleOffboard(c);
-                          }}
-                          disabled={busyId === c.id}
-                          style={{
-                            border: '1px solid var(--red)',
-                            color: 'var(--red)',
-                            background: '#fff',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            padding: '7px 12px',
-                            borderRadius: 8,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Offboard
-                        </button>
-                      ) : (
-                        <>
-                          <div style={{ color: 'var(--red)', fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>
-                            Owes: {c.owed_items.join(', ')}
-                          </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleMarkReturned(c);
-                            }}
-                            disabled={busyId === c.id}
-                            style={{
-                              border: '1px solid var(--green)',
-                              color: 'var(--green)',
-                              background: '#fff',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              padding: '6px 12px',
-                              borderRadius: 8,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Mark Returned
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    Terminated Coaches
                   </div>
-                );
-              })}
+                  {terminatedCoaches.map((c) => (
+                    <CoachRow key={c.id} coach={c} isDue={isDue} busyId={busyId} onEdit={setEditId} onOffboard={handleOffboard} onMarkReturned={handleMarkReturned} />
+                  ))}
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -225,6 +157,122 @@ export function EmployeeUniformScreen() {
 
       {addOpen && <AddCoachModal onClose={() => setAddOpen(false)} />}
       {editCoach && <EditCoachDrawer coach={editCoach} onClose={() => setEditId(null)} />}
+    </div>
+  );
+}
+
+function CoachRow({
+  coach: c,
+  isDue,
+  busyId,
+  onEdit,
+  onOffboard,
+  onMarkReturned,
+}: {
+  coach: Coach;
+  isDue: (issuedAt: string | null) => boolean;
+  busyId: string | null;
+  onEdit: (id: string) => void;
+  onOffboard: (c: Coach) => void;
+  onMarkReturned: (c: Coach) => void;
+}) {
+  const isActive = c.status === 'active';
+  const shortDue = isDue(c.short_sleeve_issued_at);
+  const longDue = isDue(c.long_sleeve_issued_at);
+  return (
+    <div
+      onClick={() => onEdit(c.id)}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: GRID_COLS,
+        padding: '14px 22px',
+        borderBottom: '1px solid var(--border-light)',
+        alignItems: 'center',
+        fontSize: 13.5,
+        cursor: 'pointer',
+      }}
+    >
+      <div>
+        <div style={{ fontWeight: 700 }}>{c.name}</div>
+        <div style={{ color: 'var(--muted)', fontSize: 12 }}>{formatDays(c.days_per_week)}</div>
+      </div>
+      <div>
+        <div>
+          {c.short_sleeve_size} · x{c.short_sleeve_count}
+        </div>
+        {shortDue && <RefreshDueChip />}
+      </div>
+      <div>
+        <div>
+          {c.long_sleeve_size} · x{c.long_sleeve_count}
+        </div>
+        {longDue && <RefreshDueChip />}
+      </div>
+      <div>
+        {c.cap_type} · x{c.cap_count}
+      </div>
+      <div>{c.collar_count ? `x${c.collar_count}` : '—'}</div>
+      <div>
+        <div
+          className="pill"
+          style={{
+            background: isActive ? 'var(--green-bg)' : 'var(--red-bg)',
+            color: isActive ? 'var(--green)' : 'var(--red)',
+          }}
+        >
+          {isActive ? 'Active' : 'Terminated'}
+        </div>
+      </div>
+      <div>
+        {isActive ? (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onOffboard(c);
+            }}
+            disabled={busyId === c.id}
+            style={{
+              border: '1px solid var(--red)',
+              color: 'var(--red)',
+              background: '#fff',
+              fontSize: 12,
+              fontWeight: 700,
+              padding: '7px 12px',
+              borderRadius: 8,
+              cursor: 'pointer',
+            }}
+          >
+            Offboard
+          </button>
+        ) : (
+          <>
+            <div style={{ color: 'var(--red)', fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>
+              {c.owed_items.length > 0 ? `Owes: ${c.owed_items.join(', ')}` : 'Fully returned'}
+            </div>
+            {c.owed_items.length > 0 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMarkReturned(c);
+                }}
+                disabled={busyId === c.id}
+                style={{
+                  border: '1px solid var(--green)',
+                  color: 'var(--green)',
+                  background: '#fff',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                }}
+              >
+                Mark Returned
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
